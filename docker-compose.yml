@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # 1. VERİTABANI (Sürüm 15'e sabitlendi)
+  db:
+    image: postgres:15
+    container_name: baglan_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "0000"
+      POSTGRES_DB: BaglanCarCareDb
+    ports:
+      - "5432:5432"
+    volumes:
+      # İSMİ DEĞİŞTİRDİK: postgres_data_v2 yaptık (Tertemiz sayfa)
+      - postgres_data_v2:/var/lib/postgresql/data
+
+  # 2. BACKEND
+  backend:
+    container_name: baglan_backend
+    build:
+      context: ./BaglanCarCareBackend
+      dockerfile: Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=db;Port=5432;Database=BaglanCarCareDb;User Id=postgres;Password=0000;
+      - ASPNETCORE_ENVIRONMENT=Development
+    ports:
+      - "5298:8080"
+    volumes:
+      - ./BaglanCarCareBackend:/app
+      # Windows dosyalarıyla çakışmayı önleyen ayarlar
+      - /app/BaglanCarCare.WebApi/obj
+      - /app/BaglanCarCare.WebApi/bin
+      - /app/BaglanCarCare.Persistence/obj
+      - /app/BaglanCarCare.Persistence/bin
+      - /app/BaglanCarCare.Application/obj
+      - /app/BaglanCarCare.Application/bin
+      - /app/BaglanCarCare.Domain/obj
+      - /app/BaglanCarCare.Domain/bin
+    depends_on:
+      - db
+
+  # 3. FRONTEND
+  frontend:
+    container_name: baglan_frontend
+    build:
+      context: ./Baglan-Oto-Care-Frontend1
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./Baglan-Oto-Care-Frontend1:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  # Buradaki ismi de değiştirdik
+  postgres_data_v2:
